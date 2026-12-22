@@ -16,16 +16,24 @@ Automatically adds your Xbox app (Microsoft Store) games to Steam, with official
 - **Per-game control** - Turn individual games on or off in a searchable list.
 - **Leaves your other shortcuts alone** - Only entries the plugin created are changed, and `shortcuts.vdf` is backed up before each write.
 
-## Installing this fork
+## Installing
 
-This fork is not in the Millennium plugin store, so build it and copy it in by hand (needs [Node.js](https://nodejs.org)):
+You need [Millennium](https://steambrew.app/) on Windows. This fork is not in the Millennium plugin store.
 
-1. Run `npm install --ignore-scripts`, then `npm run build`. This creates `.millennium/Dist/index.js`.
-2. Copy `.millennium`, `backend` and `plugin.json` into `<Steam folder>\millennium\plugins\uwp-library-sync\`.
+1. Download `uwp-library-sync-<version>.zip` from the [latest release](https://github.com/JoeysRetroHandhelds/millennium-uwp-library-sync/releases/latest). Don't use the "Source code" downloads: they aren't built and won't work.
+2. Extract it into `<Steam folder>\millennium\plugins`, so that `plugin.json` ends up at `<Steam folder>\millennium\plugins\uwp-library-sync\plugin.json`.
 3. Restart Steam, then enable the plugin under Steam menu -> Millennium -> Plugins.
 4. Restart Steam again so the new shortcuts appear in your library.
 
-A plain source download from GitHub has no `.millennium` folder and won't work until it is built.
+To update, download the new ZIP and extract it over the old folder, then restart Steam.
+
+### Building from source
+
+For development, or to run the latest code (needs [Node.js](https://nodejs.org)):
+
+1. Run `npm install --ignore-scripts`, then `npm run build`. This creates `.millennium/Dist/index.js`.
+2. Copy `.millennium`, `backend` and `plugin.json` into `<Steam folder>\millennium\plugins\uwp-library-sync\`.
+3. Follow steps 3 and 4 above.
 
 ## Usage
 
