@@ -16,6 +16,14 @@ Automatically add your UWP (Microsoft Store) and XBOX app games to Steam as nati
 
 <img width="1874" height="909" alt="image" src="https://github.com/user-attachments/assets/d14bb11f-da53-4cff-8702-20173a1b6fef" />
 
+## Installing this fork
+
+This fork is not in the Millennium plugin store, so build it and copy it in by hand (needs [Node.js](https://nodejs.org)):
+
+1. Run `npm install --ignore-scripts`, then `npm run build`. This creates `.millennium/Dist/index.js`.
+2. Copy `.millennium`, `backend` and `plugin.json` into `<Steam folder>\millennium\plugins\uwp-library-sync\`.
+3. Restart Steam, then enable the plugin under Steam menu -> Millennium -> Plugins.
+
 ## Usage
 
 Once installed, most things work out of the box - but you can enable/disable things in Steam -> Millennium Library Manager -> UWP & XBOX Library Sync
@@ -73,7 +81,7 @@ You can disable this blocklist entirely by toggling **Default DisableList** in t
 | `sync.lua`           | Orchestrates the sync process: reads/writes `shortcuts.vdf`.             |
 | `uwp_discovery.lua`  | PowerShell discovery, asset path resolution, and game merging logic.   |
 | `vdf.lua`            | Binary VDF parser/serializer for `shortcuts.vdf`.                      |
-| `client_manager.lua` | Steam restart logic and secure image reading (data URLs).              |
+| `client_manager.lua` | UWP launcher script and secure image reading (data URLs).              |
 | `config.lua`         | Persistent configuration (disabled shortcuts, auto‑sync flag, etc.).   |
 | `steam_user.lua`     | Detects the currently logged‑in Steam user from `loginusers.vdf`.      |
 | `frontend/`          | React + TypeScript UI (settings page, management modal).               |

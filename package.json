@@ -11,9 +11,14 @@
     "@types/react": "19.1.1",
     "@types/react-dom": "19.1.1"
   },
+  "overrides": {
+    "@steambrew/ttc": {
+      "typescript": "5.9.3"
+    }
+  },
   "type": "module",
   "name": "millennium-uwp-sync",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Allows you to automatically add your UWP & XBOX (app) games to Steam.",
   "main": "./frontend/index.jsx",
   "author": "xwxfox",
