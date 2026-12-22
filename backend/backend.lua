@@ -163,6 +163,17 @@ function read_image_as_data_url(path)
     return data
 end
 
+function get_store_info(shortcut_id)
+    local ok, info = pcall(function()
+        return require("store_info").get(tostring(shortcut_id))
+    end)
+    if not ok then
+        logger:error("get_store_info failed: " .. tostring(info))
+        info = { found = false }
+    end
+    return cjson.encode(info)
+end
+
 
 return {
     get_settings_state_internal = get_settings_state_internal,
@@ -174,4 +185,5 @@ return {
     set_auto_resync_on_startup = set_auto_resync_on_startup,
     resync_library = resync_library,
     read_image_as_data_url = read_image_as_data_url,
+    get_store_info = get_store_info,
 }

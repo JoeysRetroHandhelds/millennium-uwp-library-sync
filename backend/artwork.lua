@@ -2,18 +2,15 @@
 local logger = require("logger")
 local fs = require("fs")
 local http = require("http")
-local utils = require("utils")
 local cjson = require("json")
 local millennium = require("millennium")
 local constants = require("constants")
 local helpers = require("helpers")
+local steam_store = require("steam_store")
 
-local SEARCH_URL = "https://store.steampowered.com/api/storesearch/?l=english&cc=US&term="
-local ITEMS_URL = "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json="
 local ASSET_URL = "https://shared.fastly.steamstatic.com/store_item_assets/"
 local CHECKED_KEY = "artwork_checked"
 local RECHECK_SECONDS = 7 * 24 * 60 * 60
-local REQUEST_TIMEOUT = 10
 
 -- Steam's file name suffix for each image, and the store assets that can fill it, best first.
 local IMAGES = {
@@ -23,47 +20,9 @@ local IMAGES = {
     { suffix = "_logo", assets = { "logo_2x", "logo" }, fallback = "logo.png" },
 }
 
-local function normalize_name(name)
-    local s = tostring(name or ""):lower()
-    s = s:gsub("%s*%(windows%)%s*$", ""):gsub("%s*%(pc%)%s*$", "")
-    s = s:gsub("[%s%-:]+windows edition%s*$", ""):gsub("%s+for windows%s*1?[01]?%s*$", "")
-    return (s:gsub("[^a-z0-9]", ""))
-end
-
-local function get_json(url)
-    local response, err = http.get(url, { timeout = REQUEST_TIMEOUT })
-    if not response then
-        error("request failed: " .. tostring(err))
-    end
-    if response.status ~= 200 then
-        error("request returned HTTP " .. tostring(response.status))
-    end
-    return cjson.decode(response.body)
-end
-
--- Only an exact title match counts, so a game never gets another game's art.
-local function find_steam_appid(name)
-    local wanted = normalize_name(name)
-    if wanted == "" then return nil end
-
-    local result = get_json(SEARCH_URL .. utils.url_encode(name))
-    if type(result.items) ~= "table" then return nil end
-    for _, item in ipairs(result.items) do
-        if item.type == "app" and normalize_name(item.name) == wanted then
-            return tonumber(item.id)
-        end
-    end
-    return nil
-end
-
 local function get_assets(steam_appid)
-    local query = string.format(
-        '{"ids":[{"appid":%d}],"context":{"language":"english","country_code":"US"},"data_request":{"include_assets":true}}',
-        steam_appid)
-    local result = get_json(ITEMS_URL .. utils.url_encode(query))
-    local items = type(result.response) == "table" and result.response.store_items
-    local item = type(items) == "table" and items[1]
-    local assets = type(item) == "table" and item.assets
+    local item = steam_store.get_item(steam_appid, "include_assets")
+    local assets = item and item.assets
     if type(assets) == "table" and type(assets.asset_url_format) == "string" then
         return assets
     end
@@ -124,7 +83,7 @@ local function fetch_for_shortcut(shortcut, grid_dir, images)
     end
     if #missing == 0 then return 0 end
 
-    local steam_appid = find_steam_appid(shortcut.appname)
+    local steam_appid = steam_store.find_appid(shortcut.appname)
     if not steam_appid then
         logger:info("artwork: no Steam match for " .. shortcut.appname)
         return 0

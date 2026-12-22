@@ -27,4 +27,15 @@ export type ResyncResult = {
 	synced_at?: string;
 };
 
+export type StoreInfo = {
+	steam_appid: number;
+	description: string;
+	developers: string[];
+	publishers: string[];
+	genres: string[];
+	release_date: string;
+	reviews: { label: string; count: number; percent: number } | null;
+	screenshots: { thumbnail: string; full: string }[];
+};
+
 export type FilterMode = 'all' | 'enabled' | 'disabled';

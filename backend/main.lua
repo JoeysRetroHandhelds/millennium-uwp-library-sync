@@ -65,4 +65,5 @@ return {
     set_auto_resync_on_startup = backend.set_auto_resync_on_startup,
     resync_library = backend.resync_library,
     read_image_as_data_url = backend.read_image_as_data_url,
+    get_store_info = backend.get_store_info,
 }

@@ -1,7 +1,7 @@
 import {
 	callable,
 } from '@steambrew/client';
-import { ManagedShortcut, SettingsState, ResyncResult } from 'types';
+import { ManagedShortcut, SettingsState, ResyncResult, StoreInfo } from 'types';
 import { safeJsonParse, toStringArray, toManagedShortcutArray } from 'utils';
 
 // setup backend calls
@@ -14,6 +14,7 @@ const setAutoResyncOnStartup = callable<[{ bool: boolean }], boolean>('set_auto_
 
 const resyncLibrary = callable<[], string>('resync_library');
 const readImageAsDataUrl = callable<[{ path: string }], string>('read_image_as_data_url');
+const getStoreInfo = callable<[{ shortcut_id: string }], string>('get_store_info');
 
 // wrapped and parsed
 // Steam restarts itself: Millennium kills the backend and its child processes when Steam exits,
@@ -67,6 +68,23 @@ export async function runResync(): Promise<ResyncResult> {
 		message: 'Invalid backend response',
 		synced_at: undefined,
 	});
+}
+
+// Returns null when the shortcut isn't ours or has no matching Steam game.
+export async function loadStoreInfo(appId: number): Promise<StoreInfo | null> {
+	const p = safeJsonParse<any>(await getStoreInfo({ shortcut_id: String(appId) }), null);
+	if (!p?.found || typeof p.steam_appid !== 'number') return null;
+
+	return {
+		steam_appid: p.steam_appid,
+		description: p.description ?? '',
+		developers: toStringArray(p.developers),
+		publishers: toStringArray(p.publishers),
+		genres: toStringArray(p.genres),
+		release_date: p.release_date ?? '',
+		reviews: p.reviews ?? null,
+		screenshots: Array.isArray(p.screenshots) ? p.screenshots : [],
+	};
 }
 
 // we dont really use these for anything right now, but they might be useful later.
