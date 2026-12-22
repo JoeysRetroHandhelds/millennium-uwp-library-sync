@@ -1,20 +1,20 @@
 # UWP & XBOX Library Sync for Millennium
 
-Automatically add your UWP (Microsoft Store) and XBOX app games to Steam as native shortcuts.
+Automatically adds your Xbox app (Microsoft Store) games to Steam, with official artwork and store info.
+
+> Windows only. This is a fork of [xwxfox/millennium-uwp-library-sync](https://github.com/xwxfox/millennium-uwp-library-sync).
+
+<img width="1874" height="909" alt="image" src="https://github.com/user-attachments/assets/d14bb11f-da53-4cff-8702-20173a1b6fef" />
 
 ## Features
 
-- **Auto‑discovery** - Scans your system for launchable UWP applications via PowerShell and `Get-StartApps`.
-- **One‑click sync** - Creates or updates Steam shortcuts for every eligible UWP app.
-- **Smart merging** - Preserves existing shortcut fields (`appid`, `LastPlayTime`, etc.) while keeping managed entries in sync.
-- **Default disablelist** - Ships with a sensible blocklist (Xbox app overlays, system apps, etc.). Can be turned off.
-- **Per‑game control** - Enable or disable individual apps through a searchable management modal.
-- **Auto‑resync on startup** - Optionally run the sync automatically when Steam loads.
-- **Steam restart helper** - Restart Steam directly from the settings UI. (Forces steam to reload shortcuts, until i can find a way to do it without forcing a client relaunch)
-
-> Please note that this plugin is windows only.
-
-<img width="1874" height="909" alt="image" src="https://github.com/user-attachments/assets/d14bb11f-da53-4cff-8702-20173a1b6fef" />
+- **Games only** - Finds installed Xbox app games and leaves out ordinary Store apps such as Camera, Paint and Outlook.
+- **Steam artwork** - Downloads the official box art, wide cover, background and logo for games that are also sold on Steam.
+- **Store info on game pages** - Shows the Steam description, review summary, release date, developer, publisher, genres and screenshots, with buttons for the store page, guides and discussions.
+- **No account or API key** - Artwork and store info come from Steam's public store.
+- **Sync on startup** - Runs each time Steam loads. Can be turned off.
+- **Per-game control** - Turn individual games on or off in a searchable list.
+- **Leaves your other shortcuts alone** - Only entries the plugin created are changed, and `shortcuts.vdf` is backed up before each write.
 
 ## Installing this fork
 
@@ -23,65 +23,76 @@ This fork is not in the Millennium plugin store, so build it and copy it in by h
 1. Run `npm install --ignore-scripts`, then `npm run build`. This creates `.millennium/Dist/index.js`.
 2. Copy `.millennium`, `backend` and `plugin.json` into `<Steam folder>\millennium\plugins\uwp-library-sync\`.
 3. Restart Steam, then enable the plugin under Steam menu -> Millennium -> Plugins.
+4. Restart Steam again so the new shortcuts appear in your library.
+
+A plain source download from GitHub has no `.millennium` folder and won't work until it is built.
 
 ## Usage
 
-Once installed, most things work out of the box - but you can enable/disable things in Steam -> Millennium Library Manager -> UWP & XBOX Library Sync
+Settings are in Steam -> Millennium Library Manager -> UWP & XBOX Library Sync:
 
-- **Resync Library** - Manually trigger a scan of UWP apps and update Steam shortcuts.
-- **Managed Games** - Opens a modal where you can search, filter, and toggle which apps are imported.
-- **Relaunch Steam** - Restart Steam (useful after a sync to refresh the library).
-- **Default DisableList** - Toggle the built‑in blocklist on/off.
-- **Auto Resync on Startup** - Enable/disable automatic syncing when Steam starts.
+- **Resync Library** - Scan for games and update the Steam shortcuts now.
+- **Managed Games** - Search, filter and choose which games are added.
+- **Relaunch Steam** - Restart Steam, which is needed before new shortcuts appear.
+- **Default DisableList** - Turn the built-in blocklist on or off.
+- **Auto Resync on Startup** - Turn syncing at startup on or off.
+
+To remove a game, turn it off in **Managed Games** and restart Steam.
 
 <img width="1874" height="909" alt="plugin_settings" src="https://github.com/user-attachments/assets/e173fab8-4d93-4d96-9303-ec0a689c5952" />
 
-## Notes & Limitations
+## How it works
 
-- **Steam must be restarted** after a sync for new shortcuts to appear in the library. The plugin provides a **Relaunch Steam** button, or you can restart manually.
-- The plugin only manages shortcuts it created (identified by the `__millennium_uwp_aumid=` marker in `ShortcutPath`). It will never touch other non‑Steam shortcuts.
-- Icon loading uses the original asset paths from the app package. If an asset is missing or unreadable, the plugin falls back to an empty icon.
-- Some UWP games may not launch if they depend on specific command‑line arguments - the plugin launches them via their `AppUserModelId` only.
+### Which games are added
 
-## Planned Features
-- Add support for deeper asset scraping for games and apps, and optionally fall back to something like griddb
-- Find a better way to handle launching UWP apps so we can get a "more real" appId to use for stuff like assets etc, maybe even play with something that allows us to throw in steam overlay dlls, but without requiring us to ship signed bins
+An app is added when it is in the Start menu and its install folder contains `MicrosoftGame.config`, the file that ships with games built using Microsoft's GDK. Older or simpler Store games may not have this file and are skipped. Microsoft Solitaire Collection is one example.
 
-### What gets synced?
+A small default blocklist and your own **Managed Games** choices are applied on top of that.
 
-The plugin adds a shortcut for every UWP app that:
-- Is an AppX package with a valid `ApplicationId`.
-- Is not disabled by either the **default disablelist** or **user‑disabled list**.
-- Has a valid display name and `AppUserModelId`.
+### Artwork
 
-The created shortcuts use a custom launcher (PowerShell + .NET interop) that invokes `IApplicationActivationManager` to start the UWP app correctly. Steam will see it as a normal non‑Steam game.
+Games are matched to Steam by exact title, so a game never gets another game's art. Images are saved to Steam's `userdata\<id>\config\grid` folder. Only missing images are added, so artwork you set yourself is never replaced. Each game is checked again after a week if something is still missing.
 
-### Removing a managed shortcut
+### Store info
 
-Simply disable the app in the **Manage Games** modal and run **Resync Library**. The shortcut will be removed from `shortcuts.vdf`.
+Details are fetched the first time you open a game's page, then saved in `millennium\config\uwp-library-sync\store_info.json` and refreshed after a week. If Steam can't be reached, the saved copy is used.
 
-## Default Disablelist
+### Launching
 
-The following apps are **blocked by default** to avoid cluttering your Steam library with system utilities or overlay components:
+Each shortcut runs a small PowerShell script that starts the game through Windows' `IApplicationActivationManager`.
 
-- Xbox Gaming Overlay (`Microsoft.XboxGamingOverlay`)
-- Windows Store, Calculator, Notepad, Photos, Terminal
-- NVIDIA Control Panel
-- Windows Security, ScreenSketch, Backup, ClickToDo
-- Immersive Control Panel
+## Notes and limitations
 
-You can disable this blocklist entirely by toggling **Default DisableList** in the settings.
+- Steam must be restarted after a sync before new shortcuts appear.
+- Games that aren't on Steam, or are listed there under a different title, get no artwork or store info.
+- Store info is requested in English for the US store.
+- Steam treats these as non-Steam games, so Steam achievements, cloud saves and trading cards are not available.
+- The Steam overlay and controller settings may not work in every game.
+- The store info panel depends on Steam's page layout, so a Steam update can hide it until the plugin is updated. It has not been tested in Big Picture.
+- Games that need specific command-line arguments may not launch.
 
-## File Overview
+### Privacy
 
-| File                 | Purpose                                                                 |
-|----------------------|-------------------------------------------------------------------------|
-| `main.lua`           | Plugin entry point; handles lifecycle, frontend readiness, and auto‑sync. |
-| `backend.lua`        | Exposes API calls to the frontend (`get_settings_state`, `resync_library`, etc.). |
-| `sync.lua`           | Orchestrates the sync process: reads/writes `shortcuts.vdf`.             |
-| `uwp_discovery.lua`  | PowerShell discovery, asset path resolution, and game merging logic.   |
-| `vdf.lua`            | Binary VDF parser/serializer for `shortcuts.vdf`.                      |
-| `client_manager.lua` | UWP launcher script and secure image reading (data URLs).              |
-| `config.lua`         | Persistent configuration (disabled shortcuts, auto‑sync flag, etc.).   |
-| `steam_user.lua`     | Detects the currently logged‑in Steam user from `loginusers.vdf`.      |
-| `frontend/`          | React + TypeScript UI (settings page, management modal).               |
+Game titles are sent to Steam's store search to find a match. Nothing else about your library is sent.
+
+## File overview
+
+| File | Purpose |
+|------|---------|
+| `backend/main.lua` | Plugin entry point and startup sync. |
+| `backend/backend.lua` | Functions the interface can call. |
+| `backend/sync.lua` | Runs a sync: reads and writes `shortcuts.vdf`, then fetches artwork. |
+| `backend/uwp_discovery.lua` | Finds installed games and merges them into the shortcuts. |
+| `backend/steam_store.lua` | Steam store lookups. |
+| `backend/artwork.lua` | Downloads missing artwork. |
+| `backend/store_info.lua` | Fetches and saves store details. |
+| `backend/steam_user.lua` | Finds the current Steam user from `loginusers.vdf`. |
+| `backend/vdf.lua` | Reads and writes binary VDF files. |
+| `backend/client_manager.lua` | Writes the launcher script and reads app icons. |
+| `backend/config.lua` | Saved settings. |
+| `frontend/SettingsUI.tsx`, `frontend/ManageGamesModal.tsx` | Settings page and game list. |
+| `frontend/storePanel.ts` | Store info panel on game pages. |
+
+## License
+
+[MIT](LICENSE)

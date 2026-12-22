@@ -18,7 +18,7 @@
   },
   "type": "module",
   "name": "millennium-uwp-sync",
-  "version": "0.0.2",
+  "version": "0.1.0",
   "description": "Allows you to automatically add your UWP & XBOX (app) games to Steam.",
   "main": "./frontend/index.jsx",
   "author": "xwxfox",
