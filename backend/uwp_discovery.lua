@@ -146,6 +146,24 @@ local function should_include_game(game, disabled_set, disablelist_set)
     return true
 end
 
+-- Steam gives shortcuts without an id a random one on its next start. Setting a stable id
+-- up front lets artwork be saved under it during the same sync.
+local function new_shortcut_id(aumid, shortcuts)
+    local used = {}
+    for _, sc in ipairs(shortcuts) do
+        used[sc.appid or 0] = true
+    end
+
+    local hash = 5381
+    for i = 1, #aumid do
+        hash = (hash * 33 + aumid:byte(i)) % 2147483648
+    end
+    while used[hash + 2147483648] do
+        hash = (hash + 1) % 2147483648
+    end
+    return hash + 2147483648
+end
+
 local function merge_games(doc, games)
     local changed = false
     local shortcuts = doc.shortcuts or {}
@@ -183,6 +201,7 @@ local function merge_games(doc, games)
                 changed = true
             end
         else
+            sc.appid = new_shortcut_id(tostring(game.aumid), shortcuts)
             shortcuts[#shortcuts + 1] = sc
             changed = true
         end
@@ -262,9 +281,17 @@ function Resolve-AssetPath {
   return $null
 }
 
-$joined = foreach ($sa in $startApps) {
+# Games built with Microsoft's GDK ship this file; ordinary Store apps do not.
+function Test-IsGame {
+  param([string]$InstallLocation)
+
+  if ([string]::IsNullOrWhiteSpace($InstallLocation)) { return $false }
+  return [System.IO.File]::Exists([System.IO.Path]::Combine($InstallLocation, 'MicrosoftGame.config'))
+}
+
+$joined = @(foreach ($sa in $startApps) {
   $match = $packages | Where-Object { $_.AUMID -eq $sa.AppID } | Select-Object -First 1
-  if ($match) {
+  if ($match -and (Test-IsGame $match.InstallLocation)) {
     [PSCustomObject]@{
       display_name = $sa.Name
       aumid = $sa.AppID
@@ -276,9 +303,10 @@ $joined = foreach ($sa in $startApps) {
       hero = Resolve-AssetPath $match.InstallLocation $match.Wide310x150Logo
     }
   }
-}
+})
 
-$joined | ConvertTo-Json -Depth 5
+# -InputObject keeps an empty result as "[]" instead of no output.
+ConvertTo-Json -InputObject $joined -Depth 5
 ]==]
 
     local ok_script, err_script = utils.write_file(temp_script, ps)

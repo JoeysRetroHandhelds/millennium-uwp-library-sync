@@ -46,6 +46,16 @@ local function write_shortcuts_bytes(path, bytes)
     end
 end
 
+-- Artwork is optional: a failure here must never affect the shortcut sync.
+local function fetch_artwork(shortcuts, shortcuts_path)
+    local ok, err = pcall(function()
+        require("artwork").fetch_missing(shortcuts, fs.parent_path(shortcuts_path))
+    end)
+    if not ok then
+        logger:error("artwork fetch failed: " .. tostring(err))
+    end
+end
+
 local function sync_uwp_games_to_steam_internal()
 
     local games = uwp_discovery.powershell_discover_games()
@@ -74,6 +84,7 @@ local function sync_uwp_games_to_steam_internal()
     logger:info("changed=" .. tostring(changed))
 
     if not changed then
+        fetch_artwork(doc.shortcuts, path)
         local now = helpers.current_timestamp_iso8601()
         config.set_last_sync_at(now)
         logger:info("No changes needed")
@@ -90,6 +101,7 @@ local function sync_uwp_games_to_steam_internal()
     logger:info("bytes=" .. tostring(#bytes))
 
     write_shortcuts_bytes(path, bytes)
+    fetch_artwork(doc.shortcuts, path)
 
     local now = helpers.current_timestamp_iso8601()
     config.set_last_sync_at(now)
