@@ -8,11 +8,15 @@ local ITEMS_URL = "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/
 local DETAILS_URL = "https://store.steampowered.com/api/appdetails?l=english&cc=US&appids="
 local REQUEST_TIMEOUT = 10
 
-local function normalize_name(name)
+-- Steam's search finds nothing when the title still has a platform suffix.
+local function strip_platform(name)
     local s = tostring(name or ""):lower()
     s = s:gsub("%s*%(windows%)%s*$", ""):gsub("%s*%(pc%)%s*$", "")
-    s = s:gsub("[%s%-:]+windows edition%s*$", ""):gsub("%s+for windows%s*1?[01]?%s*$", "")
-    return (s:gsub("[^a-z0-9]", ""))
+    return (s:gsub("[%s%-:]+windows edition%s*$", ""):gsub("%s+for windows%s*1?[01]?%s*$", ""))
+end
+
+local function normalize_name(name)
+    return (strip_platform(name):gsub("[^a-z0-9]", ""))
 end
 
 local function get_json(url)
@@ -31,7 +35,7 @@ local function find_appid(name)
     local wanted = normalize_name(name)
     if wanted == "" then return nil end
 
-    local result = get_json(SEARCH_URL .. utils.url_encode(name))
+    local result = get_json(SEARCH_URL .. utils.url_encode(strip_platform(name)))
     if type(result.items) ~= "table" then return nil end
     for _, item in ipairs(result.items) do
         if item.type == "app" and normalize_name(item.name) == wanted then
